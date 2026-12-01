@@ -6,7 +6,25 @@ diagnosticar a causa raiz de testes *flaky* reais em projetos Python e corrigi-l
 - **Projetos analisados:** pytest-dev/pytest, pallets/flask, psf/requests
 - **Amostra:** 27 casos reais de correção de *flakiness*, curados manualmente a partir de 29.991 commits
 - **Modelo avaliado:** Claude Opus 5.5 (`claude-opus-5-5`), com dois prompts: Zero-Shot e Context-Aware (54 prompts)
-- **Texto do estudo:** `ARTIGO_rascunho.md`
+- [Apresentação em PDF](Testes%20Flaky%20com%20LLMs.pdf) · [Artigo completo](ARTIGO_rascunho.md)
+
+## Kappa de Cohen e arquivos CSV
+
+Um subagente de IA classificou os 27 casos sem acesso aos rótulos da curadoria humana. A comparação entre as duas classificações produziu os seguintes resultados.
+
+| Dimensão | Acordo humano–IA | Kappa de Cohen |
+|---|---:|---:|
+| Categoria da causa | 24/27 (88,9%) | 0,869 |
+| Tipo de correção | 26/27 (96,3%) | 0,926 |
+
+Para reproduzir os dois coeficientes e listar as divergências, execute `python scripts/kappa.py score` na raiz do projeto após instalar as dependências.
+
+| Material | Arquivos |
+|---|---|
+| Dados usados no kappa | [Curadoria humana](data/casos_flaky.csv) · [Segunda classificação por IA](data/anotacao_cega.csv) · [Justificativas e incertezas por caso](data/anotacao_ia_cega.csv) · [Script de cálculo](scripts/kappa.py) |
+| Diagnóstico por caso (QP1) | [Baseline](results/qp1_baseline.csv) · [Zero-Shot](results/claude-opus-5-5/qp1_zero_shot.csv) · [Context-Aware](results/claude-opus-5-5/qp1_context_aware.csv) |
+| Correções e reexecução | [Métricas das 54 respostas](results/claude-opus-5-5/qp2_qp3.csv) · [Reexecuções do caso C01](results/reexec/) · [Respostas brutas](results/claude-opus-5-5/) |
+| Análises complementares | [Casos por data de corte](data/casos_com_grupo.csv) · [Revisão exploratória anterior, com exposição parcial aos rótulos](data/anotacao_ia.csv) |
 
 ## Questões de pesquisa
 
@@ -24,7 +42,7 @@ diagnosticar a causa raiz de testes *flaky* reais em projetos Python e corrigi-l
 | QP2: correções que só contornam o sintoma | humanos: 13/27 (48%) | 3/27 (11%) | 1/27 (4%) |
 | C01 reexecutado sob sobrecarga (falhas/300) | original: 5 | **0** | **0** |
 
-- **Custo total:** US$ 1,81 pela API (54 chamadas).
+- **Custo estimado das 54 respostas arquivadas:** US$ 1,76, com base nos tokens registrados e nas tarifas usadas pelo script.
 - **Context-Aware:** rodou sem logs de CI, que não estavam disponíveis para nenhum caso, e teve desempenho pior que o Zero-Shot.
 - **Detalhes:** saídas completas em `results/`.
 
@@ -34,7 +52,7 @@ diagnosticar a causa raiz de testes *flaky* reais em projetos Python e corrigi-l
 data/
   casos_flaky.csv        27 casos curados (repo, commit, teste, categoria, tipo de correção)
   casos_com_grupo.csv    casos separados por data de corte do modelo (contaminação)
-  anotacao_cega.csv      planilha para a 2ª classificação independente (kappa)
+  anotacao_cega.csv      segunda anotação, feita por IA e comparada à curadoria humana
 prompts_out/             54 prompts gerados (C01.json ... C27.json, Zero-Shot e Context-Aware)
 results/
   qp1_baseline.*         resultado do baseline por palavras-chave
@@ -78,7 +96,7 @@ O Claude Opus 5.5 não aceita `temperature`. A reprodutibilidade vem de fixar mo
 | 3. QP1 (diagnóstico) | `python scripts/metrics_qp1.py --model claude-opus-5-5` | P/R/F1, micro/macro, MCC e baseline |
 | 4. QP2/QP3 (correção) | `python scripts/qp2_qp3.py --model claude-opus-5-5` | `results/claude-opus-5-5/qp2_qp3.csv` |
 | 5. Contaminação | `python scripts/split_cutoff.py --cutoff 2026-06-30` | `data/casos_com_grupo.csv` |
-| 6. Kappa | `python scripts/kappa.py make` → 2º anotador preenche → `python scripts/kappa.py score` | kappa de Cohen |
+| 6. Kappa | `python scripts/kappa.py score` | kappa humano–IA de 0,869 para causa e 0,926 para tipo de correção. [Justificativas por caso](data/anotacao_ia_cega.csv) |
 | 7. Mineração ampliada (opcional) | `GITHUB_TOKEN=... python scripts/mine_github.py` | `data/candidatos_prs.csv` |
 
 **Opções do `run_llm.py`:**
